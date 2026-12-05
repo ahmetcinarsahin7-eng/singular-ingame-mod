@@ -1,0 +1,44 @@
+name: build
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10'
+
+      - name: Build mod
+        run: gradle build --no-daemon --stacktrace
+
+      - name: Upload jar (artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: singular-ingame-jar
+          path: build/libs/*.jar
+
+      # When you push a tag like v0.1.0, publish a Release with the jar so the
+      # Singular Client launcher can install it automatically.
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/libs/*.jar

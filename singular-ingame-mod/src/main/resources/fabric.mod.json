@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "singular-ingame",
+  "version": "${version}",
+  "name": "Singular In-Game",
+  "description": "Lunar-style in-game HUD mods for Singular Client: FPS, coordinates, CPS and a zoom key.",
+  "authors": ["Singular Client"],
+  "contact": {
+    "homepage": "https://singularclient.net",
+    "sources": "https://github.com/ahmetcinarsahin7-eng/singular-client"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["net.singularclient.ingame.SingularIngameClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
