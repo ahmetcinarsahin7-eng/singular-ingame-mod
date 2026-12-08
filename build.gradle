@@ -16,8 +16,9 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     // Minecraft 26.x ships unobfuscated — no mappings needed, and the non-remap
     // Loom plugin above does not remap, so there is no `mappings` line.
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    // Non-remap Loom: use plain `implementation` (no `modImplementation`).
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 }
 
 processResources {
