@@ -4,9 +4,9 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.KeyMapping;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.singularclient.ingame.gui.SingularScreen;
 import org.lwjgl.glfw.GLFW;
 
@@ -14,22 +14,19 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 /**
- * Entry point for the Singular in-game mod. Fabric-API only (no mixins) so it is as
- * portable across Minecraft versions as possible. Registers key binds, tracks clicks
- * for the CPS counter, applies the zoom, draws the HUD, and opens the config menu.
+ * Entry point for the Singular in-game mod. Fabric-API only (no mixins). Built for
+ * Minecraft 26.2, which ships UNOBFUSCATED, so this uses the official Mojang names.
+ * Registers key binds, tracks clicks for the CPS counter, applies the zoom, draws the
+ * HUD, and opens the config menu.
  *
  * Default keys: Right Shift = open the Singular menu, C = zoom.
- *
- * NOTE: This is a working scaffold compiled by GitHub Actions. If a build fails, API
- * names (HudRenderCallback, getFov, Screen signatures) may differ for your Minecraft
- * version — check https://fabricmc.net/develop.
  */
 public class SingularIngameClient implements ClientModInitializer {
     public static final String MOD_ID = "singular-ingame";
     private static final String CATEGORY = "category.singular-ingame";
 
-    private KeyBinding menuKey;
-    private KeyBinding zoomKey;
+    private KeyMapping menuKey;
+    private KeyMapping zoomKey;
 
     private final Deque<Long> leftClicks = new ArrayDeque<>();
     private boolean prevLeftDown = false;
@@ -37,24 +34,24 @@ public class SingularIngameClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.singular-ingame.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, CATEGORY));
-        zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.singular-ingame.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY));
+        menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.singular-ingame.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, CATEGORY));
+        zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.singular-ingame.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY));
 
         ClientTickEvents.END_CLIENT_TICK.register(this::onEndTick);
         HudRenderCallback.EVENT.register((context, tickCounter) -> HudOverlay.render(context, currentCps()));
     }
 
-    private void onEndTick(MinecraftClient mc) {
+    private void onEndTick(Minecraft mc) {
         // Open the Singular menu (only while in-game with no screen open).
-        while (menuKey.wasPressed()) {
-            if (mc.currentScreen == null && mc.player != null) mc.setScreen(new SingularScreen());
+        while (menuKey.consumeClick()) {
+            if (mc.screen == null && mc.player != null) mc.setScreen(new SingularScreen());
         }
 
         // CPS: count left-button rising edges via GLFW (does not steal attack input).
         if (mc.getWindow() != null) {
-            boolean down = GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+            boolean down = GLFW.glfwGetMouseButton(mc.getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
             if (down && !prevLeftDown) leftClicks.addLast(System.currentTimeMillis());
             prevLeftDown = down;
         }
@@ -63,14 +60,14 @@ public class SingularIngameClient implements ClientModInitializer {
 
         // Zoom while the key is held.
         if (mc.options != null) {
-            boolean zooming = zoomKey.isPressed() && mc.player != null && mc.currentScreen == null;
-            int cur = mc.options.getFov().getValue();
+            boolean zooming = zoomKey.isDown() && mc.player != null && mc.screen == null;
+            int cur = mc.options.fov().get();
             if (zooming) {
                 if (lastFov < 0) lastFov = cur;
                 int target = IngameConfig.get().zoomFov;
-                if (cur != target) mc.options.getFov().setValue(target);
+                if (cur != target) mc.options.fov().set(target);
             } else if (lastFov >= 0) {
-                mc.options.getFov().setValue(lastFov);
+                mc.options.fov().set(lastFov);
                 lastFov = -1;
             }
         }

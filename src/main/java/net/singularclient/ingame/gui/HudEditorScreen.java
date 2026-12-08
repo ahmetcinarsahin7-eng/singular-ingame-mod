@@ -1,13 +1,13 @@
 package net.singularclient.ingame.gui;
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import net.singularclient.ingame.IngameConfig;
 
 /**
  * Drag-and-drop HUD editor. Shows preview boxes for each HUD element; drag them to
- * reposition. Positions are saved to the config when you leave the screen (Esc).
+ * reposition. Positions are saved when you leave the screen (Esc). Official Mojang names (26.2).
  */
 public class HudEditorScreen extends Screen {
     private static final int FPS = 0, COORDS = 1, CPS = 2;
@@ -18,7 +18,7 @@ public class HudEditorScreen extends Screen {
     private int offX, offY;
 
     public HudEditorScreen(Screen parent) {
-        super(Text.literal("HUD Düzenle"));
+        super(Component.literal("HUD Düzenle"));
         this.parent = parent;
     }
 
@@ -39,8 +39,8 @@ public class HudEditorScreen extends Screen {
         else { c.cpsX = x; c.cpsY = y; }
     }
 
-    private int boxW(int id) { return this.textRenderer.getWidth(PREVIEW[id]) + 4; }
-    private int boxH() { return this.textRenderer.fontHeight + 4; }
+    private int boxW(int id) { return this.font.width(PREVIEW[id]) + 4; }
+    private int boxH() { return this.font.lineHeight + 4; }
 
     private boolean inside(int id, double mx, double my) {
         int x = getX(id) - 2, y = getY(id) - 2;
@@ -48,17 +48,17 @@ public class HudEditorScreen extends Screen {
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
         for (int id = 0; id < PREVIEW.length; id++) {
             int x = getX(id), y = getY(id);
             boolean hot = dragging == id || inside(id, mouseX, mouseY);
             context.fill(x - 2, y - 2, x - 2 + boxW(id), y - 2 + boxH(), hot ? 0x66A855F7 : 0x44000000);
-            context.drawBorder(x - 2, y - 2, boxW(id), boxH(), hot ? 0xFFA855F7 : 0x55FFFFFF);
-            context.drawTextWithShadow(this.textRenderer, PREVIEW[id], x, y, 0xFFFFFFFF);
+            context.renderOutline(x - 2, y - 2, boxW(id), boxH(), hot ? 0xFFA855F7 : 0x55FFFFFF);
+            context.drawString(this.font, PREVIEW[id], x, y, 0xFFFFFFFF);
         }
-        context.drawCenteredTextWithShadow(this.textRenderer,
-                Text.literal("Öğeleri sürükleyerek taşı · Esc ile kaydet"), this.width / 2, 10, 0xFFFFFF);
+        context.drawCenteredString(this.font,
+                Component.literal("Öğeleri sürükleyerek taşı · Esc ile kaydet"), this.width / 2, 10, 0xFFFFFF);
     }
 
     @Override
@@ -94,8 +94,8 @@ public class HudEditorScreen extends Screen {
     }
 
     @Override
-    public void close() {
+    public void onClose() {
         IngameConfig.get().save();
-        this.client.setScreen(parent);
+        this.minecraft.setScreen(parent);
     }
 }
