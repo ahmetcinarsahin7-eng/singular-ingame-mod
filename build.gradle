@@ -1,5 +1,7 @@
 plugins {
-    id 'fabric-loom' version '1.17-SNAPSHOT'
+    // Minecraft 26.1+ is unobfuscated: use the non-remapping Loom plugin.
+    // (Obfuscated 1.21.11 and older use 'net.fabricmc.fabric-loom-remap'.)
+    id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT'
     id 'maven-publish'
 }
 
@@ -12,8 +14,8 @@ repositories {
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    // Minecraft 26.x is unobfuscated: use the official Mojang names directly.
-    mappings loom.officialMojangMappings()
+    // Minecraft 26.x ships unobfuscated — no mappings needed, and the non-remap
+    // Loom plugin above does not remap, so there is no `mappings` line.
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 }
